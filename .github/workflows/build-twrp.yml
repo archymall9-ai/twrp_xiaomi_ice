@@ -14,15 +14,6 @@ jobs:
     timeout-minutes: 360
 
     steps:
-      - name: Check available storage
-        run: |
-          available_gb=$(df -BG --output=avail "$RUNNER_TEMP" | tail -n 1 | tr -dc '0-9')
-          echo "Available storage: ${available_gb} GB"
-          if [ "$available_gb" -lt 100 ]; then
-            echo "::error::At least 100 GB of free storage is required. Configure a larger runner."
-            exit 1
-          fi
-
       - name: Install build dependencies
         run: |
           sudo apt-get update
