@@ -10,7 +10,7 @@ jobs:
   build:
     # Requires an Ubuntu 24.04 16-core larger runner with at least 100 GB free.
     # Standard GitHub-hosted runners do not have enough disk for an Android build.
-    runs-on: ubuntu-24.04-16core
+    runs-on: ubuntu-latest
     timeout-minutes: 360
 
     steps:
