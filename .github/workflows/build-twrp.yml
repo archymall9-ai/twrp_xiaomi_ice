@@ -1,0 +1,80 @@
+name: Build TWRP for Redmi A1
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # Requires an Ubuntu 24.04 16-core larger runner with at least 100 GB free.
+    # Standard GitHub-hosted runners do not have enough disk for an Android build.
+    runs-on: ubuntu-24.04-16core
+    timeout-minutes: 360
+
+    steps:
+      - name: Check available storage
+        run: |
+          available_gb=$(df -BG --output=avail "$RUNNER_TEMP" | tail -n 1 | tr -dc '0-9')
+          echo "Available storage: ${available_gb} GB"
+          if [ "$available_gb" -lt 100 ]; then
+            echo "::error::At least 100 GB of free storage is required. Configure a larger runner."
+            exit 1
+          fi
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            bc bison build-essential ccache curl flex g++-multilib \
+            gcc-multilib git git-lfs gnupg gperf imagemagick lib32ncurses-dev \
+            lib32readline-dev lib32z1-dev liblz4-tool libncurses-dev libsdl1.2-dev \
+            libssl-dev libxml2 libxml2-utils lzop pngcrush rsync schedtool squashfs-tools \
+            unzip xmlstarlet zip zlib1g-dev
+
+      - name: Set up Java 11
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "11"
+
+      - name: Install repo tool
+        run: |
+          mkdir -p "$HOME/bin"
+          curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo -o "$HOME/bin/repo"
+          chmod +x "$HOME/bin/repo"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+
+      - name: Prepare source directory
+        run: mkdir -p "$GITHUB_WORKSPACE/twrp"
+
+      - name: Initialize and sync TWRP 12.1
+        working-directory: ${{ github.workspace }}/twrp
+        run: |
+          repo init \
+            -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git \
+            -b twrp-12.1 \
+            --repo-url=https://github.com/GerritCodeReview/git-repo.git
+          repo sync -c -j4 --no-clone-bundle
+
+      - name: Check out device tree
+        uses: actions/checkout@v4
+        with:
+          ref: 12.1
+          path: twrp/device/xiaomi/ice
+
+      - name: Build boot image with recovery ramdisk
+        working-directory: ${{ github.workspace }}/twrp
+        run: |
+          source build/envsetup.sh
+          lunch twrp_ice-eng
+          mka bootimage
+
+      - name: Upload boot image
+        uses: actions/upload-artifact@v4
+        with:
+          name: twrp-ice-boot
+          path: ${{ github.workspace }}/twrp/out/target/product/ice/boot.img
+          if-no-files-found: error
+          retention-days: 7
