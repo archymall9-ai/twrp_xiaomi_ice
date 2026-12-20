@@ -54,10 +54,12 @@ jobs:
       - name: Build boot image with OrangeFox recovery
         working-directory: ${{ github.workspace }}/orangefox
         run: |
-          source build/envsetup.sh
+          set -x
           export FOX_BUILD_DEVICE=ice
           export FOX_BUILD_TYPE=Unofficial
           export OF_MAINTAINER="${GITHUB_REPOSITORY_OWNER}"
+          source build/envsetup.sh
+          type lunch
           lunch twrp_ice-eng
           mka bootimage
 
