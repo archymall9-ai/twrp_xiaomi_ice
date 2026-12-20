@@ -38,14 +38,12 @@ jobs:
       - name: Prepare source directory
         run: mkdir -p "$GITHUB_WORKSPACE/orangefox"
 
-      - name: Initialize and sync OrangeFox 12.1
-        working-directory: ${{ github.workspace }}/orangefox
+      - name: Initialize and sync OrangeFox 12.1 sources
         run: |
-          repo init \
-            -u https://gitlab.com/OrangeFox/Manifest.git \
-            -b fox_12.1 \
-            --repo-url=https://github.com/GerritCodeReview/git-repo.git
-          repo sync -c -j4 --no-clone-bundle
+          git clone --depth=1 https://gitlab.com/OrangeFox/sync.git "$RUNNER_TEMP/orangefox-sync"
+          "$RUNNER_TEMP/orangefox-sync/orangefox_sync.sh" \
+            --branch 12.1 \
+            --path "$GITHUB_WORKSPACE/orangefox"
 
       - name: Check out device tree
         uses: actions/checkout@v4
@@ -56,6 +54,8 @@ jobs:
         working-directory: ${{ github.workspace }}/orangefox
         run: |
           source build/envsetup.sh
+          export FOX_BUILD_DEVICE=ice
+          export FOX_BUILD_TYPE=Unofficial
           export OF_MAINTAINER="${GITHUB_REPOSITORY_OWNER}"
           lunch twrp_ice-eng
           mka bootimage
