@@ -54,11 +54,16 @@ jobs:
       - name: Build boot image with OrangeFox recovery
         working-directory: ${{ github.workspace }}/orangefox
         run: |
-          set -x
+          if ! source build/envsetup.sh; then
+            declare -F lunch >/dev/null && declare -F mka >/dev/null || {
+              echo "Android build environment did not initialize"
+              exit 1
+            }
+            echo "Build setup returned nonzero; verified lunch and mka are available"
+          fi
           export FOX_BUILD_DEVICE=ice
           export FOX_BUILD_TYPE=Unofficial
           export OF_MAINTAINER="${GITHUB_REPOSITORY_OWNER}"
-          source build/envsetup.sh
           type lunch
           lunch twrp_ice-eng
           mka bootimage
