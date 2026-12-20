@@ -41,6 +41,7 @@ jobs:
       - name: Initialize and sync OrangeFox 12.1 sources
         run: |
           git clone --depth=1 https://gitlab.com/OrangeFox/sync.git "$RUNNER_TEMP/orangefox-sync"
+          cd "$RUNNER_TEMP/orangefox-sync"
           "$RUNNER_TEMP/orangefox-sync/orangefox_sync.sh" \
             --branch 12.1 \
             --path "$GITHUB_WORKSPACE/orangefox"
